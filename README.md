@@ -118,9 +118,9 @@ Create `times.csv` with header `t` and one query time in seconds per row, relati
 ```csv
 t
 0.01
-50
-100
-149
+30
+60
+90
 ```
 
 ```powershell
