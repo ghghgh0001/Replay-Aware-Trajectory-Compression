@@ -2,6 +2,8 @@
 
 The demos encode one flight and generate an offline replay page. `rata` offers full samples, time-uniform subsets, and curves. `point` offers the two point representations. The executable uses the paper's archive format, replay reference, and local error checks. This entry searches one absolute byte cap and applies both requested RMS limits during the search and after decoding.
 
+For the paper's full evaluation, the encoder also considers adaptive SQUISH-E subsets and shares eligible proposals across byte caps. The demo illustrates encoding and independent decoding for a single cap.
+
 ## Source code availability
 
 The prepublication distribution provides executables for Windows x64 and Ubuntu 22.04 x86-64, dataset download scripts, and replay demos. The encoder and decoder source code will be made available in this repository upon formal publication of the article.
@@ -63,6 +65,8 @@ The download script retrieves the original trajectory from its provider and chec
 
 ## Run the two demos
 
+Follow this page for the RATM 12p example. The README bundled in the v0.1.0 helper ZIP uses a different flight (NTU VIRAL eee_03), with different byte limits and query times.
+
 ```powershell
 python demo.py rata --dataset ratm --trajectory 12p --max-bytes 10042 --position-rms-mm 4 --speed-rms-mps 0.1 --output demo-rata
 python demo.py point --dataset ratm --trajectory 12p --max-bytes 10042 --position-rms-mm 4 --speed-rms-mps 0.1 --output demo-point
@@ -76,9 +80,10 @@ For example, to switch from RATM `12p` to NTU VIRAL `eee_03`, change `--dataset`
 
 ```bash
 python datasets.py download ntu-viral eee_03
+python demo.py rata --dataset ntu-viral --trajectory eee_03 --max-bytes 30648 --position-rms-mm 4 --speed-rms-mps 0.1 --output demo-eee03
 ```
 
-The demo downloads the flight automatically when the local input is absent. Set `--max-bytes`, `--position-rms-mm`, and `--speed-rms-mps` for the selected flight and use a fresh `--output` directory on each run. The cap is an absolute byte count. The paper's supplementary record table gives a reference cap for each flight. The demo applies the requested position and velocity limits to the finished file, so a tight cap or strict limits may yield no qualifying archive.
+The demo downloads the flight automatically when the local input is absent. Set `--max-bytes`, `--position-rms-mm`, and `--speed-rms-mps` for the selected flight and use a fresh `--output` directory on each run. The cap is an absolute byte count. The [reference budgets for all 48 flights](reference_caps.csv) list the reference file size in `B_ref_bytes` and twice that size in `twice_B_ref_bytes`. Use either column as a starting value for `--max-bytes`. The two columns ending in `_at_1x_bytes` report actual file sizes from the paper. The demo applies the requested position and velocity limits to the finished file, so a tight cap or strict limits may yield no qualifying archive.
 
 To try your own flight, replace `--dataset ... --trajectory ...` with `--input your-flight.csv`. The CSV must have the header `t,x,y,z`, strictly increasing timestamps in seconds, and finite Cartesian coordinates in meters.
 
@@ -86,7 +91,7 @@ To try your own flight, replace `--dataset ... --trajectory ...` with `--input y
 
 By default each successful run writes `archive.rata`, `result.json`, and `replay.html`. The comparison page shows original sample markers from the input and a separate curve sampled from the decoder. Drag to rotate the 3D path, scroll or pinch to zoom, and shift-drag to pan. Use **Reset view** to return to the initial framing. The time slider and playback button update both plots. Samples ahead of the cursor appear as unconnected hollow markers. Played samples are filled, and the solid replay curve extends up to the cursor. Reported RMS values come from continuous scoring against the quintic reference built from the original samples. The option `--speed-rms-mps` bounds the RMS norm of the **velocity vector error**. Archive bytes include the full container and all decoding information.
 
-The commands above use a 10,042-byte cap, twice the paper's 5,021-byte reference cap for RATM flight 12p. Open `demo-rata/replay.html` and `demo-point/replay.html` in a browser.
+The two RATM 12p commands use a 10,042-byte cap, twice the paper's 5,021-byte reference cap for RATM flight 12p. Open `demo-rata/replay.html` and `demo-point/replay.html` in a browser.
 
 If no file qualifies, the command exits with code `2` and records the solver outcome in `result.json`. Status `0` denotes completion of the arithmetic graph search, `1` a solver limit, and `2` proof of infeasibility within that arithmetic graph or an insufficient cap for its fixed overhead. The final archive also passes the decoded byte, RMS, and local checks. Encoding builds candidates from the input and can take several minutes on long or fragmented records.
 
@@ -113,14 +118,14 @@ The comparison requires matching sample counts and timestamps within 10 nanoseco
 
 ## Query specific times
 
-Create `times.csv` with header `t` and one query time in seconds per row, relative to the first input sample.
+Create `times.csv` with header `t` and one query time in seconds per row, relative to the first input sample. The example below uses RATM 12p (duration 104.895 s, rounded). For another flight, choose times within its recorded intervals. A single time outside the flight or inside a gap will cause the whole batch to fail.
 
 ```csv
 t
 0.01
-30
-60
-90
+50
+100
+104
 ```
 
 ```powershell
